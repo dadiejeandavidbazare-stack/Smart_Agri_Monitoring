@@ -1,4 +1,6 @@
 # frontend/app_web_client.py - Dashboard Sophistiqué - Agronova Apollo
+import os
+
 import streamlit as st
 import requests
 from PIL import Image
@@ -23,7 +25,8 @@ with st.sidebar:
     env = st.selectbox("Environnement réseau", ["Localhost (Développement)", "OpenCloud Compute Instance"])
     
     if env == "Localhost (Développement)":
-        API_URL = "http://127.0.0.1:8000/predict"
+        # API_URL vient de l'environnement (Docker Compose) ; 127.0.0.1 en local
+        API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000/predict")
         st.info("🔌 Connecté au serveur d'inférence local.")
     else:
         # Tu n'auras qu'à modifier cette IP une fois ta VM créée
