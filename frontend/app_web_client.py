@@ -62,7 +62,7 @@ with col_left:
     if uploaded_file is not None:
         image = Image.open(uploaded_file)
         # Utilisation de la syntaxe compatible avec ta version locale de Streamlit
-        st.image(image, caption="Image phytosanitaire chargée", use_column_width=True)
+        st.image(image, caption="Image phytosanitaire chargée", use_container_width=True)
 
 with col_right:
     st.subheader("🔬 Diagnostic de l'Inférence IA")
