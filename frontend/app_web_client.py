@@ -104,9 +104,10 @@ with col_right:
                             
                             # Section recommandations automatiques basiques
                             st.markdown("### 📋 Recommandation Agronomique")
-                            if "Mildiou" in str(classe_detectee) or "Brûlure" in str(classe_detectee):
+                            nom = str(classe_detectee).lower()
+                            if "mildiou" in nom or "brûlure" in nom:
                                 st.error("🚨 Alerte infection fongique détectée. Isoler la parcelle et limiter l'irrigation par aspersion.")
-                            elif "Saine" in str(classe_detectee) or "Sain" in str(classe_detectee):
+                            elif "saine" in nom:
                                 st.success("✅ Culture saine. Poursuivre le programme de surveillance standard.")
                             else:
                                 st.warning("⚠️ Anomalie détectée. Inspecter visuellement la parcelle pour confirmer le stress de la plante.")

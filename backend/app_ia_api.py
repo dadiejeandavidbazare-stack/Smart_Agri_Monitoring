@@ -17,20 +17,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 1. Dictionnaire de correspondance des pathologies (À adapter selon ton dataset)
-LES_CLASSES = {
-    0: "Feuille Saine",
-    1: "Mildiou (Mildew)",
-    2: "Rouille (Rust)",
-    3: "Oïdium",
-    4: "Tavelure",
-    5: "Pourriture Grise (Botrytis)",
-    6: "Flétrissement Bactérien",
-    7: "Strie Bactérienne / Cercosporiose (Classe 7)"  # Celle détectée sur ta capture !
-}
+# 1. Les 38 classes du modèle, dans l'ordre de ses sorties
+from classes import CLASSES
 
 # 2. Chargement du modèle MobileNetV2
-MODEL_PATH = "model_mobilenetv2_plants.h5"
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model_mobilenetv2_plants.h5")
 
 try:
     model = tf.keras.models.load_model(MODEL_PATH)
@@ -50,34 +41,32 @@ def read_root():
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)):
     if model is None:
-        return {"error": "Le modèle IA n'est pas disponible sur le serveur."}
-    
+        return {"status": "error", "message": "Le modèle IA n'est pas disponible sur le serveur."}
+
     try:
         # Lire l'image envoyée par le client Streamlit
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert('RGB')
-        
-        # Prétraitement de l'image (MobileNetV2 prend du 224x224)
+
+        # Même prétraitement qu'à l'entraînement : 224x224, valeurs ramenées dans [0,1]
         image = image.resize((224, 224))
-        img_array = np.array(image) / 255.0  # Normalisation [0,1]
-        img_array = np.expand_dims(img_array, axis=0)  # Ajouter la dimension de batch
-        
-        # Faire la prédiction
+        img_array = np.array(image) / 255.0
+        img_array = np.expand_dims(img_array, axis=0)
+
         predictions = model.predict(img_array)
-        predicted_class_id = int(np.argmax(predictions[0]))
-        confidence = float(np.max(predictions[0])) * 100
-        
-        # Récupérer le nom de la maladie
-        nom_pathologie = LES_CLASSES.get(predicted_class_id, f"Pathologie Inconnue (ID: {predicted_class_id})")
-        
+        class_id = int(np.argmax(predictions[0]))
+        code, label = CLASSES[class_id]
+
         return {
-            "class_id": str(predicted_class_id),
-            "pathologie": nom_pathologie,
-            "confidence": f"{confidence:.2f} %"
+            "status": "success",
+            "class_id": class_id,
+            "class_code": code,
+            "class_name": label,
+            "confidence": float(predictions[0][class_id]),  # entre 0 et 1
         }
-        
+
     except Exception as e:
-        return {"error": f"Erreur lors du traitement de l'image : {str(e)}"}
+        return {"status": "error", "message": f"Erreur lors du traitement de l'image : {e}"}
 
 # 3. Lancement du serveur avec adaptation dynamique pour l'Open Cloud
 if __name__ == "__main__":
